@@ -74,6 +74,42 @@ powershell -ExecutionPolicy Bypass -File .\scripts\install-small100-ct2-int8.ps1
 
 The Recommended package / CTranslate2 INT8 selects CUDA automatically when CTranslate2 can see a CUDA device, otherwise it uses CPU with INT8. Advanced users can override this with `CHURCHCAP_CT2_SMALL100_DEVICE=cpu|cuda|auto` and `CHURCHCAP_CT2_SMALL100_COMPUTE_TYPE`, but live services should rely on the default unless benchmarking shows a clear reason to change it.
 
+On a Pascal GPU such as the GTX 1060, the default CUDA `int8_float16` compute
+type is not supported. Set `CHURCHCAP_CT2_SMALL100_COMPUTE_TYPE=int8_float32`
+before starting Church Cap or the SRT tool, or select CPU instead. For example,
+in PowerShell use `$env:CHURCHCAP_CT2_SMALL100_COMPUTE_TYPE = "int8_float32"`.
+
+#### Translating an SRT file for comparison
+
+After installing the Recommended package, run the standalone tool from the
+Church Cap project folder. On Windows:
+
+```powershell
+.\.venv\Scripts\python.exe .\scripts\translate_srt.py INPUT.srt --output OUTPUT.es.srt
+.\.venv\Scripts\python.exe .\scripts\translate_srt.py OUTPUT.es.srt --source-language es --output OUTPUT.small100-back.en.srt
+```
+
+Choose the input and `--output` paths for each run; they can be in different
+folders. Relative paths are resolved from the current working directory. The
+tool has no fixed captions folder and does not access the prototype project
+unless its files are explicitly selected.
+
+On macOS or Linux, replace `.\.venv\Scripts\python.exe` with
+`.venv/bin/python` and `.\scripts\translate_srt.py` with
+`scripts/translate_srt.py`. The first command translates English to Spanish;
+the second translates Spanish back to English using the same SMaLL-100
+provider used by live captions. Both preserve cue numbers and timestamps and
+refuse to overwrite an existing output. Unchanged model output is retained
+with a warning for review; a provider failure stops without creating an output.
+
+The prototype's OPUS Spanish-to-English SRT command can also back-translate the
+Spanish output, so its result can be compared with the SMaLL-100 round trip.
+Back-translation is only a screening aid: differences may come from either
+translation, and matching English does not guarantee accurate Spanish. Review
+the Spanish with a fluent speaker. Each SRT cue is translated independently;
+sentences split across cues and bracketed sound descriptions may read awkwardly.
+This tool is separate from the live service and does not change its settings.
+
 ### Compatibility package: PyTorch SMaLL-100
 
 Compatibility package uses the optional `alirezamsh/small100` model through Transformers/PyTorch. The model card lists an MIT licence, 101 languages, and a 0.3B parameter model. It remains available for compatibility, but it may use more RAM and CPU/GPU than the Recommended or Base packages.
